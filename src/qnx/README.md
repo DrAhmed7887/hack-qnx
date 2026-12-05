@@ -13,7 +13,7 @@ Host-verified (portable C11, builds on macOS and Linux, no QNX headers):
 
 Cross-compiled with **`qcc -Vgcc_ntox86_64 -std=c11 -D_QNX_SOURCE -O2 -Wall -Wextra -Werror -lm -lslog2`** (`0` warnings, `readelf -h` x86_64 ELF) and verified running on **booted QNX Neutrino 8.0.0 (`QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64`)** under QEMU TCG (`-accel tcg -cpu IvyBridge`):
 
-- `qw_acq.c`, `qw_detector.c`, `qw_alarm_mgr.c`, `qw_failopen.c`, `qw_supervisor.c`, `qw_bedctl.c` (`submission/g3/p1_qnx8_guest_20261125.log`, `submission/g3/qnx8_live_proof_20261125.log`, `submission/g3/g3_run_01..10.txt`: **10/10 soak runs, 230/230 checks, `0` failed**)
+- `qw_acq.c`, `qw_detector.c`, `qw_alarm_mgr.c`, `qw_failopen.c`, `qw_supervisor.c`, `qw_bedctl.c` (`submission/g3/p1_qnx8_guest_20261125.log`, `submission/g3/qnx8_live_proof_20261125.log`, `submission/g3/g3_run_01..10.txt`: **10/10 soak runs, 250/250 checks, `0` failed**)
 - QPLMS check (`scripts/p1_qplms_probe.sh`): `PROBE_RESULT=USE_QW_SUPERVISOR_FALLBACK` (`plms` and `plmsctrl` absent on target image; `qw_supervisor` fallback active).
 
 ## Where QNX 8.0 Appears (Reviewer Map)
@@ -24,7 +24,7 @@ Same table as the top-level `README.md`. Every primitive below is compiled and v
 |---|---|---|---|
 | `qw_acq.c` | `shm_open`, `mmap`, `ChannelCreate`, `ConnectAttach`, `ConnectDetach`, `SIGEV_PULSE_INIT`, `timer_create`, `timer_settime`, `MsgReceivePulse`, `name_open`, `MsgSendPulse`, `name_close` | Compiled (`build/qnx/qw_acq`); replayed `a109l`, `a653l`, `v188s` into `/dev/shmem/qw_ring_bed*` and raised `QW_PULSE_ALARM_RAISED` in 10/10 soak runs (`g3_run_01..10.txt`, `qnx8_live_proof_20261125.log`) | S02, S05 |
 | `qw_detector.c` | `name_attach`, `name_open`, `name_close`, `shm_open`, `mmap`, `MsgReceive`, `MsgReply`, `MsgError`, `TimerTimeout`, `MsgSend`, `ConnectDetach` | Compiled (`build/qnx/qw_detector`); visible in `pidin`, sends `QW_MSG_DECISION` via `MsgSend`, killed (`slay -s KILL`) and respawned in 10/10 soak runs | S02, S05 |
-| `qw_alarm_mgr.c` | `name_attach`, `ConnectAttach`, `ConnectDetach`, `SIGEV_PULSE_INIT`, `timer_create`, `timer_settime`, `MsgReceive`, `MsgReply`, `MsgError`, `pthread_create`, `pthread_detach` | Compiled (`build/qnx/qw_alarm_mgr`); visible in `pidin` (2 threads), 50 ms watchdog tick latches `CONFIRM` (`sev=CRIT` `no decision within deadline (fail-open)` in `slog2_run_01..10.txt`) | S02, S05 |
+| `qw_alarm_mgr.c` | `name_attach`, `ConnectAttach`, `ConnectDetach`, `SIGEV_PULSE_INIT`, `timer_create`, `timer_settime`, `MsgReceive`, `MsgReply`, `MsgError`, `pthread_create`, `pthread_detach` | Compiled (`build/qnx/qw_alarm_mgr`); visible in `pidin` (3 threads, incl. `journal_thread`), 50 ms watchdog tick latches `CONFIRM` (`sev=CRIT` `no decision within deadline (fail-open)` in `slog2_run_01..10.txt`) | S02, S05 |
 | `qw_failopen.c` | standalone fail-open binary (`open` with `O_NOFOLLOW`, `write` of `CONFIRM_ALL`, `qw_log_emit` at CRIT) | Compiled (`build/qnx/qw_failopen`); verified standalone in `qnx8_live_proof_20261125.log` (`alarm_out=CONFIRM_ALL` + 4 `sev=CRIT` lines for beds `0..3`) | S02, S05 |
 | `qw_supervisor.c` | `posix_spawn`, `waitpid`, `kill`, `sigaction` | Compiled (`build/qnx/qw_supervisor`); visible in `pidin`, spawns/restarts `qw_alarm_mgr` and `qw_detector` with new PID in 10/10 soak runs | S02, S05 |
 | `qw_bedctl.c` | `open("/dev/quietward")`, `devctl(QW_DCMD_BED_STATE)` | Compiled (`build/qnx/qw_bedctl`); prints per-bed JSON including `failopen_active:1`, refuses `qw_bedctl 9` (`qnx8_live_proof_20261125.log`, `g3_run_01..10.txt`) | S05 |
@@ -43,7 +43,9 @@ Same table as the top-level `README.md`. Every primitive below is compiled and v
 
 Build and run steps: top-level `README.md`, section "QNX 8.0 Target, Toolchain & Build/Run Instructions".
 
-## Planned mapping
+## Planned mapping (design notes written before the QNX build)
+
+> These notes predate the QNX 8.0 target build and are kept for history. Where they differ from the code (ring sizes, `/dev/quietward` JSONL fields, thread layout), the verified behaviour is the Reviewer Map above, the top-level `README.md` and the logs in `submission/g3/`.
 
 This document describes how the host-side C11 core (`src/qw_core.c`,
 `src/rules.c`, `src/qw_cli.c`, `src/qw_detector_config.c`) maps onto QNX
@@ -54,7 +56,7 @@ evaluation (`make`, `make test`, `make eval-*`). Simulated/QEMU runs replay
 the committed de-identified PhysioNet/CinC Challenge 2015 `train`-split
 records under `data/demo/` (ODC-BY 1.0, `10.13026/c9fg-a467`).
 
-No performance numbers appear in this document. QEMU timing is logical
+No performance numbers appear in these planning notes (measured QNX 8.0 numbers are in the Reviewer Map above). QEMU timing is logical
 time (under TCG), not hardware real-time, and no accuracy or runtime
 number here is a claim until measured on a booted QNX 8.0 target and
 backed by `eval/results/`.
@@ -162,7 +164,7 @@ We checked the target image for **QNX Process Launch and Monitor Service (`QPLMS
   `CONFIRM` automatically on timeout or pending-table overflow. Fail-open
   (`qw_failopen`, standalone fail-open binary invoked by `qw_supervisor` after >3 restarts or manually; writes `CONFIRM_ALL` and logs `CRIT`) is decoupled from process supervision so alarm
   preservation does not depend on any supervisor staying up.
-- **QNX 8.0 target verification:** Verified end-to-end across 10 soak runs (`scripts/p3_qnx_soak.sh -n 10`, `soak: 10 runs, 0 failed runs`, 230/230 checks) and `submission/g3/qnx8_live_proof_20261125.log`.
+- **QNX 8.0 target verification:** Verified end-to-end across 10 soak runs (`scripts/p3_qnx_soak.sh -n 10`, `soak: 10 runs, 0 failed runs`, 250/250 checks) and `submission/g3/qnx8_live_proof_20261125.log`.
 
 ## What does NOT change
 

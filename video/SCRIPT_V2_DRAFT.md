@@ -147,7 +147,7 @@ Caption: "openFDA MAUDE, report 10055677, Malfunction report (hardware lamp/spea
 ## Recording checklist
 
 - [x] Re-fetched openFDA report 10055677 (`date_received=20200514`, `mdr_text_key=191262317`) into `docs/EVIDENCE.md`; render S01 as a recreated plain-text card (never an unredacted openFDA webpage screenshot), keeping the hardware brand/model explicitly marked `[bedside patient monitor — model omitted]` in the quote and `"model name omitted"` in the caption.
-- [x] Verified `make test` (`105 passed`), `make gateway-test` (`529 checks, 0 failed`), `make reentrant-test` (`320` calls), and `make demo-verify` on render day; QNX 8.0 target logs in `submission/g3/` verified (`250/250` soak checks).
+- [x] Verified `make test` (`115 passed`), `make gateway-test` (`529 checks, 0 failed`), `make reentrant-test` (`320` calls), and `make demo-verify` on render day; QNX 8.0 target logs in `submission/g3/` verified (`250/250` soak checks).
 - [x] Held-out table matches `eval/results/` exactly (51.46% rounded to 51.5% in the 1-decimal table, FN 18 to 3, `Kill Rule: FAIL`).
 - [x] No on-screen text implies clinical validation, a medical device, or any figure outside the allowed list above; `"Research demo, not a medical device."` visible on every frame.
 - [x] S05 shows only QNX 8.0 target outputs that exist (`qnx8_live_proof_20261125.log`, `g3_run_01..10.txt`, `slog2_run_01..10.txt`).
