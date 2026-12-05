@@ -87,7 +87,7 @@ Also verified: 529 host gateway checks (`0` failed), 320 concurrent reentrant ca
 
 1. Clinical threshold sign-off on `rules/alarm_rules.json` if deployment beyond a research review gateway is ever pursued.
 2. Hardware-in-the-loop QNX 8.0 validation on bare-metal ICU monitor feeds.
-3. Link Public YouTube video (`https://youtu.be/1vQkHxxzaIQ`), ensure Public repository visibility, and submit on Devpost.
+3. Close the documented prototype limits: external hang supervision of `qw_alarm_mgr` itself, persistent storage stalls, and local IPC sender authentication.
 
 **Live QNX 8.0 `pidin` & `slog2info` capture (`submission/g3/qnx8_live_proof_20261125.log` & `slog2_run_01.txt`):**
 - `uname -a`: `QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64`
