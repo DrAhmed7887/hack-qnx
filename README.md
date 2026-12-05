@@ -19,7 +19,7 @@ ICU clinicians face severe **alarm fatigue**: bedside monitors fire overwhelming
 > [!IMPORTANT]
 > **Research demo, not a medical device.** Not validated for clinical use or patient care. The heuristic thresholds in [`rules/alarm_rules.json`](rules/alarm_rules.json) carry `status: "pending_signoff"` (engineering defaults, not signed clinical rules).
 >
-> **How to read the headline (held-out, n=227):** the bedside alarm always sounds, so no alarm is ever discarded. Quiet Ward only decides the central-station routing: `26.8%` of false alarms (`37/138`) go to the nurse-review queue instead of immediate escalation, and `3` of `89` true alarms were also routed to review (the `3` false negatives, disclosed below), giving `96.6%` true-alarm recall for immediate escalation.
+> **How to read the headline numbers (held-out, n=227):** Quiet Ward never silences the bedside monitor and discards 0 alarms in its routing logic; it only decides the central-station routing: `26.8%` of false alarms (`37/138`) go to the nurse-review queue instead of immediate escalation, and `3` of `89` true alarms were also routed to review (the `3` false negatives, disclosed below), giving `96.6%` true-alarm recall for immediate escalation.
 
 ---
 

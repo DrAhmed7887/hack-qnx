@@ -43,7 +43,9 @@ Same table as the top-level `README.md`. Every primitive below is compiled and v
 
 Build and run steps: top-level `README.md`, section "QNX 8.0 Target, Toolchain & Build/Run Instructions".
 
-## Planned mapping
+## Planned mapping (design notes written before the QNX build)
+
+> These notes predate the QNX 8.0 target build and are kept for history. Where they differ from the code (ring sizes, `/dev/quietward` JSONL fields, thread layout), the verified behaviour is the Reviewer Map above, the top-level `README.md` and the logs in `submission/g3/`.
 
 This document describes how the host-side C11 core (`src/qw_core.c`,
 `src/rules.c`, `src/qw_cli.c`, `src/qw_detector_config.c`) maps onto QNX
@@ -54,7 +56,7 @@ evaluation (`make`, `make test`, `make eval-*`). Simulated/QEMU runs replay
 the committed de-identified PhysioNet/CinC Challenge 2015 `train`-split
 records under `data/demo/` (ODC-BY 1.0, `10.13026/c9fg-a467`).
 
-No performance numbers appear in this document. QEMU timing is logical
+No performance numbers appear in these planning notes (measured QNX 8.0 numbers are in the Reviewer Map above). QEMU timing is logical
 time (under TCG), not hardware real-time, and no accuracy or runtime
 number here is a claim until measured on a booted QNX 8.0 target and
 backed by `eval/results/`.
