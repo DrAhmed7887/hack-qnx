@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Shadow-Mode Secondary Review Gateway Prototype on QNX Neutrino RTOS 8.0</strong><br />
-  <a href="docs/index.html">Interactive Companion (docs/index.html)</a> ·
+  <a href="https://drahmed7887.github.io/hack-qnx/">Interactive Companion (live)</a> ·
   <a href="https://youtu.be/1vQkHxxzaIQ">Demo Video (YouTube)</a> ·
   <a href="https://www.figma.com/design/6yKhzpDwLqsvxt3T9dfb3K">Figma Architecture &amp; Benchmark Deck</a> ·
   <a href="JUDGES.md">Judging Map</a> ·
@@ -18,6 +18,8 @@ ICU clinicians face severe **alarm fatigue**: bedside monitors fire overwhelming
 <!-- prettier-ignore -->
 > [!IMPORTANT]
 > **Research demo, not a medical device.** Not validated for clinical use or patient care. The heuristic thresholds in [`rules/alarm_rules.json`](rules/alarm_rules.json) carry `status: "pending_signoff"` (engineering defaults, not signed clinical rules).
+>
+> **How to read the headline (held-out, n=227):** the bedside alarm always sounds, so no alarm is ever discarded. Quiet Ward only decides the central-station routing: `26.8%` of false alarms (`37/138`) go to the nurse-review queue instead of immediate escalation, and `3` of `89` true alarms were also routed to review (the `3` false negatives, disclosed below), giving `96.6%` true-alarm recall for immediate escalation.
 
 ---
 
@@ -33,7 +35,7 @@ Quiet Ward splits telemetry ingest, signal analysis, and alarm latching into iso
 4. **Fail-open alarm gateway (`/dev/quietward` + async `journal_thread` + `slog2`):** `qw_alarm_mgr` handles RT IPC on its `MsgReceive` thread and decouples blocking disk `fsync()` onto a dedicated background `journal_thread` (`pthread_cond_signal`), while `qw_acq` atomically writes `'R'` via `O_APPEND` `write()` before pulsing `qw_alarm_mgr` (refusing detector routing if `'R'` persistence or manager notification fails). JSONL snapshots (`seq`, `bed`, `alarm`, `decision`, `state`, `ts_ms`) and nurse ACKs flow through `/dev/quietward` while `qw_detector` logs full clinical rationale to `slog2` (`slog2info -b quietward`).
 5. **Two-tier fail-open &amp; auto-respawn:**
    - *Tier 1 (per-alarm watchdog):* `qw_alarm_mgr` checks a **500 ms nominal decision deadline** on 50 ms watchdog ticks (measured `RAISED`→`CONFIRM` `slog2` delta `540 ms` in `qnx8_live_proof_20261125.log`, QEMU TCG logical time). If `qw_detector` is killed (`slay -s KILL`), misses the deadline, sees `SQI < 0.90`, or the global 16-slot pending table fills—or if `/dev/quietward` stops or the journal degrades—it latches `CONFIRM` (`sev=CRIT`, `failopen_active:1`) and disables further suppression while `qw_supervisor` respawns a clean detector PID.
-   - *Tier 2 (process fault limit / standalone):* After `>3` repeated worker crashes (or manual invocation), `qw_supervisor` invokes standalone `qw_failopen` to write `CONFIRM_ALL` to `alarm_out`. Both audit streams are paired in the Quiet Ward Companion ([`docs/index.html`](docs/index.html); GitHub Pages deploys via manual `workflow_dispatch` or `docs/**` push once the repository is flipped public).
+   - *Tier 2 (process fault limit / standalone):* After `>3` repeated worker crashes (or manual invocation), `qw_supervisor` invokes standalone `qw_failopen` to write `CONFIRM_ALL` to `alarm_out`. Both audit streams are paired in the Quiet Ward Companion ([`docs/index.html`](docs/index.html); live on GitHub Pages at https://drahmed7887.github.io/hack-qnx/).
 
 ---
 
